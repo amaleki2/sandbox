@@ -1,5 +1,4 @@
 
-from pathlib import Path
 from typing import Optional
 import subprocess
 from .session import SandboxSession
@@ -9,24 +8,15 @@ from .command_parser import CommandParser
 
 
 class Sandbox:
-    def __init__(self, session: Optional[SandboxSession] = None):
+    def __init__(self, session: Optional[SandboxSession] = None, config: Optional[SandboxConfig] = None):
         if session is None:
             session = SandboxSession.create()
+        if config is None:
+            raise ValueError("Config must be provided to Sandbox")
+
         self.session = session
         self.logger = SandboxLogger(session)
-        self.config = SandboxConfig(self.find_config_file())
-    
-    @staticmethod
-    def find_config_file(filename='sandbox.yaml'):
-        current = Path.cwd() / filename
-        if current.exists():
-            return str(current)
-        
-        parent = Path.cwd().parent / filename
-        if parent.exists():
-            return str(parent)
-        
-        raise FileNotFoundError(f"{filename} not found in current or parent directory")
+        self.config = config
 
 
     def start(self):

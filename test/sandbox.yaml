@@ -1,0 +1,53 @@
+commands:
+  blocked:
+    - rm
+    - rmdir
+    - del
+    - format
+    - shutdown
+    - reboot
+    - dd
+  allowed:
+    - ls
+    - pwd
+    - echo
+    - cat
+    - grep
+    - python
+    - git
+    - cd
+    - mkdir
+
+filesystem:
+  allow_read:
+    - /home/user/.*
+    - /tmp/.*
+    - /usr/bin/.*
+  deny_read:
+    - /etc/shadow
+    - /root/.*
+    - /etc/passwd
+  allow_write:
+    - /home/user/workspace/.*
+    - /tmp/.*
+  deny_write:
+    - /etc/.*
+    - /usr/.*
+    - /bin/.*
+    - /sbin/.*
+
+network:
+  allow_domains:
+    - api\.example\.com
+    - .*\.github\.com
+    - .*\.pypi\.org
+    - pypi\.org
+  deny_domains:
+    - .*\.internal\.corp
+    - localhost
+    - 127\.0\.0\.1
+
+rate_limiting:
+  max_commands_per_minute: 60
+  max_network_requests_per_minute: 30
+  max_file_operations_per_minute: 100

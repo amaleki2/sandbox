@@ -1,9 +1,15 @@
 import unittest
-from unittest.mock import patch
-from src import Sandbox, SandboxSession
+from unittest.mock import patch, MagicMock
+from src import Sandbox, SandboxSession, SandboxConfig
 
 
 class TestSandbox(unittest.TestCase):
+
+    def setUp(self):
+        self.mock_config = MagicMock()
+        self.mock_config.is_command_allowed.return_value = True
+        self.mock_config.rate_limiter.can_execute_command.return_value = True
+        self.mock_config.rate_limiter.record_command.return_value = None
 
     @patch('src.SandboxLogger.log_terminal_starts')
     @patch('src.SandboxLogger.log_terminal_exits')
@@ -12,7 +18,7 @@ class TestSandbox(unittest.TestCase):
     @patch('subprocess.run')
     def test_sandbox_executes_command(self, mock_run, mock_input, mock_log_exec, mock_log_exit, mock_log_start):
         session = SandboxSession.create()
-        sandbox = Sandbox(session)
+        sandbox = Sandbox(session=session, config=self.mock_config)
         sandbox.start()
 
         mock_log_start.assert_called_once()
@@ -25,7 +31,7 @@ class TestSandbox(unittest.TestCase):
     @patch('subprocess.run', side_effect=Exception('Test error'))
     def test_sandbox_handles_failed_command(self, mock_run, mock_input, mock_log_failed):
         session = SandboxSession.create()
-        sandbox = Sandbox(session)
+        sandbox = Sandbox(session=session, config=self.mock_config)
         sandbox.start()
 
         mock_log_failed.assert_called_once()
@@ -33,7 +39,7 @@ class TestSandbox(unittest.TestCase):
     @patch('builtins.input', side_effect=['exit'])
     def test_sandbox_handles_exit(self, mock_input):
         session = SandboxSession.create()
-        sandbox = Sandbox(session)
+        sandbox = Sandbox(session=session, config=self.mock_config)
         sandbox.start()
 
         mock_input.assert_called_once()
@@ -42,7 +48,7 @@ class TestSandbox(unittest.TestCase):
     @patch('subprocess.run')
     def test_sandbox_continues_after_command(self, mock_run, mock_input):
         session = SandboxSession.create()
-        sandbox = Sandbox(session)
+        sandbox = Sandbox(session=session, config=self.mock_config)
         sandbox.start()
 
         self.assertEqual(mock_run.call_count, 2)
