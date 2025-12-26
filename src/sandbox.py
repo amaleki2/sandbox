@@ -1,37 +1,11 @@
-import uuid
-from dataclasses import dataclass
-from typing import Any, Optional
+
+from pathlib import Path
+from typing import Optional
 import subprocess
-
-
-@dataclass
-class SandboxSession:
-    session_id: str
-
-    @classmethod
-    def create(cls) -> 'SandboxSession':
-        session_id = uuid.uuid4().hex
-        return cls(session_id=session_id)
-
-
-class SandboxLogger:
-    def __init__(self, session: SandboxSession):
-        self.session = session
-    
-    def log_terminal_starts(self):
-        self._log("Terminal started")
-    
-    def log_terminal_exits(self):
-        self._log("Terminal exited")
-    
-    def log_command_executed_successfully(self, command: str, output: Any): 
-        self._log(f"command {command} gave this: {output}")
-    
-    def log_command_failed(self, command: str, e: Exception):
-        self._log(f"Failed to execute command: {command}\nError: {e}")
-
-    def _log(self, message: str):
-        print(f"[Session {self.session.session_id}] {message}")
+from .session import SandboxSession
+from .logger import SandboxLogger
+from .config import SandboxConfig
+from .command_parser import CommandParser
 
 
 class Sandbox:
@@ -40,6 +14,20 @@ class Sandbox:
             session = SandboxSession.create()
         self.session = session
         self.logger = SandboxLogger(session)
+        self.config = SandboxConfig(self.find_config_file())
+    
+    @staticmethod
+    def find_config_file(filename='sandbox.yaml'):
+        current = Path.cwd() / filename
+        if current.exists():
+            return str(current)
+        
+        parent = Path.cwd().parent / filename
+        if parent.exists():
+            return str(parent)
+        
+        raise FileNotFoundError(f"{filename} not found in current or parent directory")
+
 
     def start(self):
         self.logger.log_terminal_starts()
@@ -48,8 +36,43 @@ class Sandbox:
             if command.lower() == 'exit':
                 self.logger.log_terminal_exits()
                 break
-            
+
+            if not self.config.rate_limiter.can_execute_command():
+                self.logger.log_rate_limit_exceeded(command)
+                continue
+
+            if not self.config.is_command_allowed(command):
+                self.logger.log_command_blocked(command, "Command not in allowed list or is blocked")
+                continue
+
+            parsed = CommandParser.parse(command)
+
+            if parsed.is_read_operation:
+                for path in parsed.file_paths:
+                    if not self.config.can_read_path(path):
+                        self.logger.log_command_blocked(command, f"Read access denied for path: {path}")
+                        continue
+
+            if parsed.is_write_operation:
+                for path in parsed.file_paths:
+                    if not self.config.can_write_path(path):
+                        self.logger.log_command_blocked(command, f"Write access denied for path: {path}")
+                        continue
+
+            if parsed.is_network_operation:
+                if not self.config.rate_limiter.can_make_network_request():
+                    self.logger.log_rate_limit_exceeded(command)
+                    continue
+
+                for domain in parsed.domains:
+                    if not self.config.can_access_domain(domain):
+                        self.logger.log_command_blocked(command, f"Network access denied for domain: {domain}")
+                        continue
+
+                self.config.rate_limiter.record_network_request()
+
             try:
+                self.config.rate_limiter.record_command()
                 answer = subprocess.run(command, shell=True)
                 self.logger.log_command_executed_successfully(command, answer)
             except Exception as e:

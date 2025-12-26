@@ -21,7 +21,7 @@ class TestSandbox(unittest.TestCase):
         mock_run.assert_called_once()
 
     @patch('src.SandboxLogger.log_command_failed')
-    @patch('builtins.input', side_effect=['bad command', 'exit'])
+    @patch('builtins.input', side_effect=['echo test', 'exit'])
     @patch('subprocess.run', side_effect=Exception('Test error'))
     def test_sandbox_handles_failed_command(self, mock_run, mock_input, mock_log_failed):
         session = SandboxSession.create()
@@ -38,7 +38,7 @@ class TestSandbox(unittest.TestCase):
 
         mock_input.assert_called_once()
 
-    @patch('builtins.input', side_effect=['cmd1', 'cmd2', 'exit'])
+    @patch('builtins.input', side_effect=['ls', 'pwd', 'exit'])
     @patch('subprocess.run')
     def test_sandbox_continues_after_command(self, mock_run, mock_input):
         session = SandboxSession.create()
