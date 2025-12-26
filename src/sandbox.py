@@ -2,20 +2,27 @@
 from typing import Optional
 import subprocess
 from .session import SandboxSession
-from .logger import SandboxLogger
+from .logger import SandboxLogger, SandboxLoggingBaseStrategy
 from .config import SandboxConfig
 from .command_parser import CommandParser
 
 
 class Sandbox:
-    def __init__(self, session: Optional[SandboxSession] = None, config: Optional[SandboxConfig] = None):
+    def __init__(
+            self, 
+            session: Optional[SandboxSession] = None, 
+            config: Optional[SandboxConfig] = None, 
+            logging_strategy: Optional[SandboxLoggingBaseStrategy] = None
+        ):
         if session is None:
             session = SandboxSession.create()
         if config is None:
             raise ValueError("Config must be provided to Sandbox")
+        if logging_strategy is None:
+            raise ValueError("Logging strategy must be provided to Sandbox")
 
         self.session = session
-        self.logger = SandboxLogger(session)
+        self.logger = SandboxLogger(session, logging_strategy)
         self.config = config
 
 
