@@ -71,12 +71,6 @@ class Sandbox:
             try:
                 self.config.rate_limiter.record_command()
                 answer = subprocess.run(command, shell=True, capture_output=True, text=True)
-                logger_answer = ""
-                if answer.stdout:
-                    logger_answer += answer.stdout
-                if answer.stderr:
-                    logger_answer += " Error: " + answer.stderr
-
-                self.logger.log_command_executed_successfully(command, logger_answer)
+                self.logger.log_command_executed_successfully(command, answer.stdout, answer.stderr)
             except Exception as e:
                 self.logger.log_command_failed(command, e)

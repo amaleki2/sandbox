@@ -20,13 +20,13 @@ class TestSandbox(unittest.TestCase):
     @patch('subprocess.run')
     def test_sandbox_executes_command(self, mock_run, mock_input, mock_log_exec, mock_log_exit, mock_log_start):
         mock_run.return_value.stdout = 'test output'
-        mock_run.return_value.stderr = ''
+        mock_run.return_value.stderr = None
 
         sandbox = Sandbox(session=self.session, config=self.mock_config, logger=self.logger)
         sandbox.start()
 
         mock_log_start.assert_called_once()
-        mock_log_exec.assert_called_once_with('echo test', 'test output')
+        mock_log_exec.assert_called_once_with('echo test', 'test output', None)
         mock_log_exit.assert_called_once()
         mock_run.assert_called_once()
 
@@ -49,6 +49,9 @@ class TestSandbox(unittest.TestCase):
     @patch('builtins.input', side_effect=['ls', 'pwd', 'exit'])
     @patch('subprocess.run')
     def test_sandbox_continues_after_command(self, mock_run, mock_input):
+        mock_run.return_value.stdout = 'output'
+        mock_run.return_value.stderr = None
+
         sandbox = Sandbox(session=self.session, config=self.mock_config, logger=self.logger)
         sandbox.start()
 

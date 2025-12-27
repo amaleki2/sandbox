@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Any
+from typing import Optional
 from .session import SandboxSession
 
 
@@ -13,8 +13,13 @@ class SandboxBaseLogger(ABC):
     def log_terminal_exits(self):
         self._log("Terminal exited")
 
-    def log_command_executed_successfully(self, command: str, output: Any):
-        self._log(f"command {command} gave this: {output}")
+    def log_command_executed_successfully(self, command: str, stdout: Optional[str], stderr: Optional[str]):
+        message = f"Command: {command}"
+        if stdout:
+            message += f"\nStdout: {stdout}"
+        if stderr:
+            message += f"\nStderr: {stderr}"
+        self._log(message)
 
     def log_command_failed(self, command: str, e: Exception):
         self._log(f"Failed to execute command: {command}\nError: {e}")
