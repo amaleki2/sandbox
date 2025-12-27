@@ -3,21 +3,9 @@ from typing import Any
 from .session import SandboxSession
 
 
-class SandboxLoggingBaseStrategy(ABC):
-    @abstractmethod
-    def log(self, session: SandboxSession, message: str):
-        pass
-
-
-class SandboxLoggingPrintStrategy(SandboxLoggingBaseStrategy):
-    def log(self, session: SandboxSession, message: str):
-        print(f"[Session {session.session_id}] {message}")
-
-
-class SandboxLogger:
-    def __init__(self, session: SandboxSession, logging_strategy: SandboxLoggingBaseStrategy):
+class SandboxBaseLogger(ABC):
+    def __init__(self, session: SandboxSession):
         self.session = session
-        self.logging_strategy = logging_strategy
 
     def log_terminal_starts(self):
         self._log("Terminal started")
@@ -37,5 +25,15 @@ class SandboxLogger:
     def log_rate_limit_exceeded(self, command: str):
         self._log(f"Rate limit exceeded for command: {command}")
 
+    @abstractmethod
     def _log(self, message: str):
-        self.logging_strategy.log(self.session, message)
+        pass
+
+
+class PrintLogger(SandboxBaseLogger):
+    def _log(self, message: str):
+        print(f"[Session {self.session.session_id}] {message}")
+
+
+class SandboxLogger(PrintLogger):
+    pass

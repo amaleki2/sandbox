@@ -2,27 +2,27 @@
 from typing import Optional
 import subprocess
 from .session import SandboxSession
-from .logger import SandboxLogger, SandboxLoggingBaseStrategy
+from .logger import SandboxBaseLogger
 from .config import SandboxConfig
 from .command_parser import CommandParser
 
 
 class Sandbox:
     def __init__(
-            self, 
-            session: Optional[SandboxSession] = None, 
-            config: Optional[SandboxConfig] = None, 
-            logging_strategy: Optional[SandboxLoggingBaseStrategy] = None
+            self,
+            session: Optional[SandboxSession] = None,
+            config: Optional[SandboxConfig] = None,
+            logger: Optional[SandboxBaseLogger] = None
         ):
         if session is None:
             session = SandboxSession.create()
         if config is None:
             raise ValueError("Config must be provided to Sandbox")
-        if logging_strategy is None:
-            raise ValueError("Logging strategy must be provided to Sandbox")
+        if logger is None:
+            raise ValueError("Logger must be provided to Sandbox")
 
         self.session = session
-        self.logger = SandboxLogger(session, logging_strategy)
+        self.logger = logger
         self.config = config
 
 
@@ -70,7 +70,13 @@ class Sandbox:
 
             try:
                 self.config.rate_limiter.record_command()
-                answer = subprocess.run(command, shell=True)
-                self.logger.log_command_executed_successfully(command, answer)
+                answer = subprocess.run(command, shell=True, capture_output=True, text=True)
+                logger_answer = ""
+                if answer.stdout:
+                    logger_answer += answer.stdout
+                if answer.stderr:
+                    logger_answer += " Error: " + answer.stderr
+
+                self.logger.log_command_executed_successfully(command, logger_answer)
             except Exception as e:
                 self.logger.log_command_failed(command, e)

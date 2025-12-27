@@ -2,7 +2,7 @@
 import os
 import argparse
 from pathlib import Path
-from src import Sandbox, SandboxSession, SandboxConfig, SandboxLoggingPrintStrategy, SandboxLoggingBaseStrategy
+from src import Sandbox, SandboxSession, SandboxConfig, PrintLogger, SandboxBaseLogger
 
 
 def find_config_file(config_arg=None):
@@ -24,11 +24,11 @@ def find_config_file(config_arg=None):
     raise FileNotFoundError("sandbox.yaml not found. Set SANDBOX_CONFIG_PATH env variable, use --config argument, or place sandbox.yaml in current/parent directory")
 
 
-def get_logging_strategy(strategy_type: str) -> SandboxLoggingBaseStrategy:
-    if strategy_type == 'print':
-        return SandboxLoggingPrintStrategy()
+def get_logger(logger_type: str, session: SandboxSession) -> SandboxBaseLogger:
+    if logger_type == 'print':
+        return PrintLogger(session)
     else:
-        raise ValueError(f"Unknown logging strategy: {strategy_type}")
+        raise ValueError(f"Unknown logger type: {logger_type}")
 
 
 def main():
@@ -44,11 +44,11 @@ def main():
         help='Path to sandbox config YAML file'
     )
     parser.add_argument(
-        '--logging-strategy',
+        '--logger',
         type=str,
         default='print',
         choices=['print'],
-        help='Logging strategy to use (default: print)'
+        help='Logger type to use (default: print)'
     )
 
     args = parser.parse_args()
@@ -61,9 +61,9 @@ def main():
     else:
         session = SandboxSession.create()
 
-    logging_strategy = get_logging_strategy(args.logging_strategy)
+    logger = get_logger(args.logger, session)
 
-    sandbox = Sandbox(session=session, config=config, logging_strategy=logging_strategy)
+    sandbox = Sandbox(session=session, config=config, logger=logger)
     sandbox.start()
 
 
