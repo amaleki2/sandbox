@@ -1,0 +1,78 @@
+commands:
+  blocked:
+    - rm
+    - rmdir
+    - del
+    - format
+    - shutdown
+    - reboot
+    - dd
+    - mkfs
+    - fdisk
+
+  allowed:
+    - ls
+    - pwd
+    - echo
+    - cat
+    - grep
+    - python
+    - python3
+    - pip
+    - git
+    - cd
+    - mkdir
+    - touch
+    - head
+    - tail
+    - find
+    - wc
+    - sort
+    - uniq
+    - curl
+    - wget
+    - whoami
+    - hostname
+
+filesystem:
+  allow_read:
+    - ".*"
+
+  deny_read:
+    - "^/etc/shadow$"
+    - "^/etc/passwd$"
+    - "^/root/.*"
+    - ".*\\.key$"
+    - ".*\\.pem$"
+
+  allow_write:
+    - "^/tmp/.*"
+    - "^/home/.*"
+    - "^\\..*"
+    - "^[^/].*"
+
+  deny_write:
+    - "^/etc/.*"
+    - "^/bin/.*"
+    - "^/usr/.*"
+    - "^/sys/.*"
+    - "^/proc/.*"
+    - "^/boot/.*"
+
+network:
+  allow_domains:
+    - ".*\\.github\\.com$"
+    - ".*\\.githubusercontent\\.com$"
+    - "^pypi\\.org$"
+    - "^files\\.pythonhosted\\.org$"
+    - "^api\\.openai\\.com$"
+
+  deny_domains:
+    - "^localhost$"
+    - "^127\\.0\\.0\\.1$"
+    - "^0\\.0\\.0\\.0$"
+
+rate_limiting:
+  max_commands_per_minute: 60
+  max_network_requests_per_minute: 30
+  max_file_operations_per_minute: 100
